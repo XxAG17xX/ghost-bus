@@ -211,7 +211,7 @@ export default function StopPage() {
                     )}
                     {row.due < now - 2 * 60_000 && (
                       <button className="didnt-come" onClick={() => report(row)} disabled={reporting === row.tripId}>
-                        {reporting === row.tripId ? "Checking…" : "Did it come?"}
+                        {reporting === row.tripId ? "Checking…" : row.passed || row.rider?.passed ? "See arrival evidence" : "Did it come?"}
                       </button>
                     )}
                   </div>

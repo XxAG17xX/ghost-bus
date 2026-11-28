@@ -4,12 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { FROZEN_SECONDS, metres, RouteFile, snap } from "../../analysis";
 import { Bus, database } from "../../nta";
 
-// the extra task: "it didn't come". a report on its own is just an opinion, so the server checks it
-// against the nta's own data and gives a verdict:
-//   came     : a bus running this trip passed the stop (and when)
-//   late     : a bus is running this trip, it just hasn't got here yet
-//   unclear  : the bus running it has a frozen position, or the person wasn't at the stop
-//   ghost    : no bus ran this trip at all, while the board kept showing it, and the person was at the stop
+// "did it come?": checks one trip at one stop and saves the verdict (rules in verdict.ts).
 // the phone only sends how far it is from the stop, never where it is
 
 const AT_STOP = 250; // metres, a phone closer than this counts as at the stop

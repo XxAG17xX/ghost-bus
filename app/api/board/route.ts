@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     let flag = "";
     if (trip.status === "CANCELED") flag = "cancelled";
     else if (!bus && started) flag = "no bus";
-    else if (bus && fetchedAt / 1000 - bus.sentAt > FROZEN_SECONDS) flag = "frozen";
+    else if (bus && now / 1000 - bus.sentAt > FROZEN_SECONDS) flag = "frozen";
 
     // did the bus already go past this stop? compare both along the bus's own route line.
     // if a rider is on this bus, their phone says where it really is, so that's used instead of the nta

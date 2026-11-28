@@ -457,6 +457,9 @@ export default function Recorder() {
               altitude and the time. Each fix goes to this project&apos;s cloud database for the ghost-bus study, and you
               can download all of them as a CSV. Nothing else about you or your phone is collected.
             </p>
+            <p className="mt-3">
+              Once the app knows which bus you&apos;re on, people waiting at stops on your route see how far that bus is from them.
+            </p>
             <p className="mt-3 text-muted">Keep the screen on with this page in front while you ride.</p>
           </section>
         )}

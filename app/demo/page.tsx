@@ -35,12 +35,13 @@ export default function DemoPage() {
   const age = scenario === "Old position" ? 260 : riding ? (Date.parse(phone.time) / 1000 - newest.sentAt) : 25;
   const vehicle = missing ? null : { id: "412", age, away: riding ? Math.round(metres(newest.lat, lon, stopLat, lon)) : 480 };
   const result = judgeTrip({
-    passage: passed ? "The rider’s phone reached this stop at 14:03 on route 13, vehicle 412." : null,
-    vehicle, atStop: true, noBusReason: "No vehicle in the saved positions ran this trip. The person checking was at the stop.",
+    passage: passed ? "Someone was on bus 412. Their phone passed this stop at 14:03." : null,
+    vehicle, atStop: true, noBusReason: "No bus ran this trip in the last 24 minutes, while the board kept showing it.",
   });
-  let boardCheck = "No vehicle in the feed for this trip.";
-  if (vehicle) boardCheck = `The NTA last placed vehicle 412 ${vehicle.away} m from this stop, ${age} s ago.`;
-  if (linked) boardCheck = passed ? "The rider’s phone has reached this stop." : `The rider’s phone is now ${distance} m from this stop.`;
+  // the same lines the real stop board uses
+  let boardCheck = "No bus is running this trip right now.";
+  if (vehicle) boardCheck = age > 180 ? `Bus 412's position is ${Math.round(age / 60)} min old. It could be anywhere.` : `Bus 412 is ${vehicle.away} m away, seen ${age} s ago.`;
+  if (linked) boardCheck = passed ? "Someone on this bus: it already went past this stop." : `Someone on this bus: ${distance} m away.`;
 
   function choose(next: Scenario) {
     setScenario(next);
@@ -50,7 +51,7 @@ export default function DemoPage() {
   return (
     <main className="case-phone practice">
       <div className="phone-folder">
-        <Link className="phone-tab" href="/">Ghost bus · Home</Link>
+        <Link className="phone-tab" href="/">CASE GB-26 · PRACTICE</Link>
         <h1 className="stop-name">Try a bus trip</h1>
         <p className="stop-meta">Practice data · Choose what happens on route 13.</p>
         <div className="case-options" role="group" aria-label="Trip example">
@@ -60,7 +61,7 @@ export default function DemoPage() {
           <section>
             <h2>{riding ? "On the rider’s phone" : "In the feed"}</h2>
             {riding ? <>
-              <p>Route 13 is the service. The NTA calls this particular bus vehicle 412.</p>
+              <p>The rider is on a 13. The NTA calls this bus vehicle 412.</p>
               <p>At {phone.time.slice(11, 16)}, the rider is <b>{Math.round(metres(phone.lat, lon, newest.lat, lon))} m</b> ahead of vehicle 412’s last reported position.</p>
               <table className="match-log">
                 <caption>Where was the rider when vehicle 412 sent each position?</caption>
@@ -75,12 +76,12 @@ export default function DemoPage() {
                 {["Receive next NTA position", "Ride past the stop", "Restart ride"][step]}
               </button>
             </> : <>
-              <p>{missing ? "The board still lists the trip. Every vehicle in the saved snapshots has a different trip ID." :
-                scenario === "Running late" ? "Bus 412 is still approaching. Its position was updated 25 seconds ago." :
-                "Bus 412 last sent its position 4 minutes and 20 seconds ago. That position was before the stop."}</p>
+              <p>{missing ? "The board still lists this trip, but no bus in the feed is running it." :
+                scenario === "Running late" ? "The board time has passed, but the bus running this trip has a fresh position and is still coming." :
+                "The bus running this trip stopped sending positions before it reached the stop."}</p>
               <p>{missing ? "A later 13 has its own trip ID and its own line on the board." :
-                scenario === "Running late" ? "The advertised arrival time has passed. The vehicle is still 480 m away." :
-                "A position over 3 minutes old gets a red ring on the city map."}</p>
+                scenario === "Running late" ? "That makes it late, and it isn't a ghost." :
+                "Over 3 minutes old gets a red ring on the city map."}</p>
             </>}
           </section>
           <section>

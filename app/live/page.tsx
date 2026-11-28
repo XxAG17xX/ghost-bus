@@ -217,7 +217,7 @@ export default function LivePage() {
                 {i + 1} {name}
               </button>
             ))}
-            <Link href="/replay">4 replay</Link>
+            <Link href="/replay">4 REPLAY</Link>
             <Link href="/demo">Try the demo</Link>
           </p>
         </div>

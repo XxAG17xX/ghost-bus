@@ -35,7 +35,7 @@ const typed = Courier_Prime({
 });
 
 export const metadata: Metadata = {
-  title: "Ghost bus recorder",
+  title: "Ghost bus",
   description: "Records phone GPS on bus rides and saves it to the cloud as it happens",
 };
 
