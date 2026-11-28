@@ -129,6 +129,7 @@ export default function ReplayPage() {
         <div className="source">
           <p>My own GPS and the NTA GTFS-Realtime positions saved during the ride.</p>
           <p className="scene-tabs">
+            <Link href="/cube">See it in 3D</Link>
             <Link href="/live">Back to the city</Link>
           </p>
         </div>
