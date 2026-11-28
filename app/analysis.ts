@@ -173,7 +173,8 @@ export function tripStart(trip: Trip) {
 
 // a trip "should be running" 5 min after its start plus its own predicted delay,
 // and if no bus in the positions has that trip id, the board is showing a trip with no bus behind it
-export function checkCity(vehicles: Bus[], vehiclesAt: number, trips: Trip[], tripsAt: number) {
+// ends (trip id -> seconds at its last stop) skips trips that should already have finished
+export function checkCity(vehicles: Bus[], vehiclesAt: number, trips: Trip[], tripsAt: number, ends: Record<string, number> = {}) {
   const dublinBuses = vehicles.filter((v) => isDublinRoute(v.routeId));
   const frozen = dublinBuses.filter((v) => vehiclesAt / 1000 - v.sentAt > FROZEN_SECONDS);
 
@@ -184,6 +185,9 @@ export function checkCity(vehicles: Bus[], vehiclesAt: number, trips: Trip[], tr
     if (!isDublinRoute(trip.routeId) || trip.status === "CANCELED") continue;
     const due = tripStart(trip) + Math.max(trip.firstDelay ?? 0, 0) * 1000 + 5 * 60_000;
     if (tripsAt < due) continue; // not started yet
+    const end = ends[trip.tripId];
+    const midnight = tripStart({ ...trip, startTime: "00:00:00" });
+    if (end !== undefined && tripsAt > midnight + (end + Math.max(trip.lastDelay ?? 0, 0)) * 1000 + 5 * 60_000) continue; // already finished
     shouldBeRunning++;
     if (!runningTrips.has(trip.tripId)) noBus.push(trip);
   }

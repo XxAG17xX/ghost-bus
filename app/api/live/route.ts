@@ -1,10 +1,18 @@
+import { NextRequest } from "next/server";
 import { checkCity } from "../../analysis";
 import { database, latestTrips, latestVehicles, newestTrips } from "../../nta";
 
 // /api/live: the whole of dublin right now, for the projector screen (/live).
 // the screen asks every 20 s, but the nta still only gets called once a minute per key (same reuse rule)
 
-export async function GET() {
+// the trip end times are 1.6 MB, so they're only downloaded once while the server is awake
+let tripEnds: Record<string, number> | null = null;
+
+export async function GET(request: NextRequest) {
+  if (!tripEnds) {
+    const response = await fetch(`${request.nextUrl.origin}/gtfs/trip_end.json`);
+    tripEnds = response.ok ? await response.json() : {};
+  }
   const db = database();
   try {
     const { vehicles, fetchedAt } = await latestVehicles(db);
@@ -12,7 +20,7 @@ export async function GET() {
       await latestTrips(db).catch((error) => console.error("trip updates not saved", error));
     }
     const { fetchedAt: tripsAt, trips } = await newestTrips(db);
-    const city = checkCity(vehicles, fetchedAt, trips, tripsAt);
+    const city = checkCity(vehicles, fetchedAt, trips, tripsAt, tripEnds!);
 
     // people using the app in the last 3 minutes (they say "i'm here" through /api/here)
     const recent = await db.collection("live_riders").where("at", ">", Date.now() - 3 * 60_000).get();
