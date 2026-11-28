@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { STAMPS } from "../verdict";
 import Link from "next/link";
 import "./stop.css";
 
@@ -8,8 +9,6 @@ type Row = { saidNo: { count: number; stopName: string; at: number } | null; rid
 type Board = { stop: { id: string; name: string; lat: number; lon: number }; tripsAt: number; rows: Row[] };
 type Verdict = { verdict: string; reason: string; witnesses: number };
 
-// what the stamp says for each verdict from /api/report
-const STAMPS: Record<string, string> = { ghost: "VERIFIED GHOST", came: "BUS CAME", late: "LATE, NOT A GHOST", unclear: "UNCLEAR" };
 type Nearby = { id: string; name: string; metres: number };
 
 // the phone at a bus stop: pick your stop, see what the board says, and what ghost bus found behind each line

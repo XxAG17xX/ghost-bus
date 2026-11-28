@@ -243,7 +243,9 @@
   height: 2px;
   background: var(--ink);
 }
-.exhibit-tag span {
+.exhibit-tag button {
+  pointer-events: auto;
+  cursor: pointer;
   background: var(--paper);
   border: 1.5px solid var(--ink);
   border-radius: 0.4vh;
@@ -438,4 +440,40 @@
 .tab-left:focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.3vh;
+}
+
+.ring-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+.ring-button:focus-visible, .exhibit-tag button:focus-visible { outline: 3px solid var(--ink); }
+.city-desk .maplibregl-popup { z-index: 3; }
+.city-desk .maplibregl-popup-content {
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.4 var(--font-typed), monospace;
+  white-space: pre-line;
+  padding: 14px 28px 14px 14px;
+}
+.city-desk .sheet { overflow-y: auto; }
+.city-desk .exhibit-map { position: relative; }
+.city-desk .exhibit-map > .maplibregl-map { position: absolute; inset: 0; height: auto; width: auto; }
+.trip-scroll { max-height: 20vh; overflow-y: auto; scrollbar-gutter: stable; }
+.trip-scroll .log-row { grid-template-columns: 8ch 1fr; }
+.scene-tabs { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .city-desk { height: auto; min-height: 100dvh; padding: 48px 12px 20px; overflow: visible; }
+  .city-desk .folder { display: flex; flex-direction: column; gap: 12px; height: auto; padding: 14px; }
+  .city-desk .tab { font-size: 10px; height: 28px; top: -27px; letter-spacing: 0; }
+  .city-desk .tab-right { right: 0; }
+  .city-desk .case-title { font-size: clamp(28px, 7vw, 48px); }
+  .city-desk .exhibit-map { flex: none; height: 36vh; min-height: 220px; }
+  .city-desk .sheet { padding: 16px; }
+  .city-desk .source { align-items: flex-start; flex-direction: column; }
+  .city-desk .scene-tabs button, .city-desk .scene-tabs a { padding: 8px; min-height: 44px; }
+  .city-desk .qr { width: min(100%, 240px); height: auto; }
+  .trip-scroll { max-height: 180px; }
 }

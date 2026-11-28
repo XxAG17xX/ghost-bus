@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { LIVE_MATCHES, MATCH_METRES, phoneGapAtSend } from "./analysis";
 import { waitForPendingWrites } from "firebase/firestore";
 import { db } from "./firebase";
 import { saveFix, startRide } from "./cloud";
@@ -132,11 +133,8 @@ export default function Recorder() {
     for (const bus of ntaBuses) {
       if (counted.current[bus.id] === bus.sentAt) continue;
       counted.current[bus.id] = bus.sentAt;
-      let closest: Fix | null = null;
-      for (const f of fixes) {
-        if (!closest || Math.abs(Date.parse(f.time) / 1000 - bus.sentAt) < Math.abs(Date.parse(closest.time) / 1000 - bus.sentAt)) closest = f;
-      }
-      if (closest && Math.abs(Date.parse(closest.time) / 1000 - bus.sentAt) <= 5 && metres(closest.lat, closest.lon, bus.lat, bus.lon) < 60) {
+      const gap = phoneGapAtSend(fixes, bus);
+      if (gap !== null && gap < MATCH_METRES) {
         together.current[bus.id] = (together.current[bus.id] ?? 0) + 1;
       }
     }
@@ -144,7 +142,7 @@ export default function Recorder() {
     for (const id in together.current) {
       if (best === null || together.current[id] > together.current[best]) best = id;
     }
-    const mine = best && together.current[best] >= 2 ? ntaBuses.find((b) => b.id === best) : undefined;
+    const mine = best && together.current[best] >= LIVE_MATCHES ? ntaBuses.find((b) => b.id === best) : undefined;
     if (mine) setMyBus(mine);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ntaBuses]);

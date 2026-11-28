@@ -1,3 +1,4 @@
+import { judgeTrip } from "../../verdict";
 import { NextRequest } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { FROZEN_SECONDS, metres, RouteFile, snap } from "../../analysis";
@@ -85,41 +86,25 @@ export async function POST(request: NextRequest) {
 
   const atStop = demo === true || (typeof metresFromStop === "number" && metresFromStop <= AT_STOP);
   const time = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Dublin" });
-  let verdict = "";
-  let reason = "";
+  const latest = seen.at(-1)?.bus;
+  const vehicle = latest ? {
+    id: latest.id,
+    age: Math.round(now / 1000 - latest.sentAt),
+    away: Math.round(metres(stopLat, stopLon, latest.lat, latest.lon)),
+  } : null;
+  let passage = null;
   if (riderPassed) {
-    verdict = "came";
-    reason = `Someone was on bus ${riderPassed.busId}. Their phone passed this stop at ${time(Date.parse(riderPassed.time) / 1000)}.`;
+    passage = `Someone was on bus ${riderPassed.busId}. Their phone passed this stop at ${time(Date.parse(riderPassed.time) / 1000)}.`;
   } else if (closest && closest.m <= PASSED) {
-    verdict = "came";
-    reason = `Bus ${closest.bus.id} passed this stop at ${time(closest.bus.sentAt)}.`;
-  } else if (wentPast) {
-    const latest = seen[seen.length - 1].bus;
-    verdict = "came";
-    const age = Math.round(now / 1000 - latest.sentAt);
-    reason = age > FROZEN_SECONDS
+    passage = `Bus ${closest.bus.id} passed this stop at ${time(closest.bus.sentAt)}.`;
+  } else if (wentPast && latest && vehicle) {
+    passage = vehicle.age > FROZEN_SECONDS
       ? `Bus ${latest.id} was already past this stop at ${time(latest.sentAt)}, its last position.`
       : `Bus ${latest.id} already went past this stop (seen at ${time(latest.sentAt)}).`;
-  } else if (seen.length > 0) {
-    const latest = seen[seen.length - 1];
-    const age = Math.round(now / 1000 - latest.bus.sentAt);
-    const away = Math.round(metres(stopLat, stopLon, latest.bus.lat, latest.bus.lon));
-    if (age > FROZEN_SECONDS) {
-      verdict = "unclear";
-      reason = `Bus ${latest.bus.id} is on this trip, but its last position is ${Math.round(age / 60)} min old.`;
-    } else {
-      verdict = "late";
-      reason = `Bus ${latest.bus.id} is running this trip, ${away < 1000 ? `${away} m` : `${(away / 1000).toFixed(1)} km`} away.`;
-    }
-  } else if (atStop) {
-    verdict = "ghost";
-    // a later bus of the same route doesn't save this line: it belongs to the next line on the board
-    const next = another ? ` The next ${route} (bus ${another.id}) came at ${time(another.sentAt)}, but that one is the next line on the board.` : "";
-    reason = `${body.cancelled ? "The NTA cancelled this trip, but the board kept it. " : ""}No bus ran this trip in the last ${Math.round((now - due) / 60_000) + 20} minutes, while the board kept showing it.${next}`;
-  } else {
-    verdict = "unclear";
-    reason = "No bus ran this trip, but your phone wasn't at the stop, so this can't be confirmed.";
   }
+  const next = another ? ` The next ${route} (bus ${another.id}) came at ${time(another.sentAt)}, but that one is the next line on the board.` : "";
+  const noBusReason = `${body.cancelled ? "The NTA cancelled this trip, but the board kept it. " : ""}No bus ran this trip in the last ${Math.round((now - due) / 60_000) + 20} minutes, while the board kept showing it.${next}`;
+  const { verdict, reason } = judgeTrip({ passage, vehicle, atStop, noBusReason });
 
   // other people who reported the same trip at the same stop
   const earlier = await db.collection("reports").where("stop", "==", stop).where("tripId", "==", tripId).get();

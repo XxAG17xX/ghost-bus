@@ -20,8 +20,8 @@ export async function GET() {
 
     // the latest verdicts from "it didn't come" (the extra task), newest first
     // only the last 2 hours, so old test reports drop off by themselves (nothing gets deleted)
-    const latestReports = await db.collection("reports").where("at", ">", Date.now() - 2 * 3600_000).orderBy("at", "desc").limit(5).get();
-    const reports = latestReports.docs.map((d) => {
+    const latestReports = await db.collection("reports").where("at", ">", Date.now() - 2 * 3600_000).orderBy("at", "desc").get();
+    const reports = latestReports.docs.filter((d) => !d.data().demo).slice(0, 5).map((d) => {
       const r = d.data();
       return { route: r.route, stopName: r.stopName, verdict: r.verdict, reason: r.reason, witnesses: r.witnesses, at: r.at, demo: r.demo };
     });
@@ -30,27 +30,27 @@ export async function GET() {
     const older = await db.collection("reports").orderBy("at", "desc").limit(300).get();
     const archive = [];
     for (const kind of ["ghost", "came", "late", "unclear"]) {
-      const found = older.docs.find((d) => d.data().verdict === kind);
+      const found = older.docs.find((d) => !d.data().demo && d.data().verdict === kind);
       if (found) {
         const r = found.data();
         archive.push({ route: r.route, stopName: r.stopName, verdict: r.verdict, reason: r.reason, witnesses: r.witnesses, at: r.at, demo: r.demo });
       }
     }
 
+    const delays = new Map(trips.map((trip) => [trip.tripId, trip.firstDelay]));
     return Response.json({
       archive: archive,
       reports: reports,
       vehiclesAt: fetchedAt,
       tripsAt: tripsAt,
       buses: city.dublinBuses.map((v) => [v.lon, v.lat]), // just the dots
-      frozen: city.frozen.map((v) => ({ id: v.id, route: v.route, lat: v.lat, lon: v.lon, age: Math.round(fetchedAt / 1000 - v.sentAt) })),
+      frozen: city.frozen.map((v) => ({ id: v.id, route: v.route, lat: v.lat, lon: v.lon, age: Math.round(fetchedAt / 1000 - v.sentAt), delay: delays.get(v.tripId) ?? null })),
       shouldBeRunning: city.shouldBeRunning,
       noBus: city.noBus.length,
       // a few examples for the screen, the latest ones first
       noBusExamples: city.noBus
         .sort((a, b) => b.startTime.localeCompare(a.startTime))
-        .slice(0, 6)
-        .map((t) => ({ route: t.route, start: t.startTime.slice(0, 5), delay: t.firstDelay })),
+        .map((t) => ({ route: t.route, start: t.startTime.slice(0, 5), id: t.tripId })),
       riders: riders,
     });
   } catch (error) {

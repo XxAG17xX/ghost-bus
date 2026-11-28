@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { STAMPS } from "../verdict";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +19,7 @@ type Live = {
   frozen: Frozen[];
   shouldBeRunning: number;
   noBus: number;
-  noBusExamples: { route: string; start: string; delay: number | null }[];
+  noBusExamples: { route: string; start: string; id: string }[];
   riders: Rider[];
   archive: { route: string; stopName: string; verdict: string; reason: string; witnesses: number; at: number; demo: boolean }[];
   reports: { route: string; stopName: string; verdict: string; reason: string; witnesses: number; at: number; demo: boolean }[];
@@ -26,13 +27,13 @@ type Live = {
 
 // the right-hand sheet has three pages, switched with the tabs or the keys 1, 2, 3 during the demo
 type Scene = "findings" | "join" | "verdicts";
-const STAMPS: Record<string, string> = { ghost: "VERIFIED GHOST", came: "BUS CAME", late: "LATE, NOT A GHOST", unclear: "UNCLEAR" };
+
 const DEMO_STOP = "8220DB000404"; // nassau street, next to trinity, for the classroom
 
 // the projector screen for the demo: dublin's buses as an open case file, live from the nta
 export default function LivePage() {
   const [live, setLive] = useState<Live | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [scene, setScene] = useState<Scene>("findings");
   const [qr, setQr] = useState("");
   const [joinLink, setJoinLink] = useState("");
@@ -49,6 +50,7 @@ export default function LivePage() {
       const newest = data.reports[0]?.at ?? 0;
       if (newestReport.current !== null && newest > newestReport.current) setScene((now) => (now === "join" ? now : "verdicts"));
       newestReport.current = newest;
+      setNow(Date.now());
       setLive(data);
     }
     ask();
@@ -59,7 +61,7 @@ export default function LivePage() {
   // the qr code sends classmates to the demo stop on their phones (?stop=... can change it)
   useEffect(() => {
     const stop = new URLSearchParams(window.location.search).get("stop") ?? DEMO_STOP;
-    const link = `${window.location.origin}/stop?stop=${stop}&demo=1`;
+    const link = `${window.location.origin}/stop?stop=${stop}`;
     QRCode.toString(link, { type: "svg", margin: 0, color: { dark: "#1c1a17", light: "#f4eedf" } }).then((svg) => {
       setQr(svg);
       setJoinLink(link.replace(/^https?:\/\//, ""));
@@ -99,11 +101,11 @@ export default function LivePage() {
   const riders = useTyped(live ? String(live.riders.length) : "…");
 
   return (
-    <main className="desk">
+    <main className="desk city-desk">
       <div className="folder">
         <Link href="/" className="tab tab-left">CASE GB-26 · DUBLIN BUS BOARDS · OPEN</Link>
         <p className="tab tab-right">
-          <span className="live-dot" aria-hidden="true" /> LIVE {time(now, true)} · NTA FEED{" "}
+            <span className="live-dot" aria-hidden="true" /> LIVE {now ? time(now, true) : "…"} · NTA FEED{" "}
           {feedAge ?? "…"} S OLD
         </p>
 
@@ -119,7 +121,7 @@ export default function LivePage() {
             />
           </div>
           <p className="exhibit-caption">
-            <b>Exhibit A.</b> Dublin&apos;s buses at {live ? time(live.vehiclesAt) : "…"}. Ringed in red: position over 3 minutes old. Blue: people using the app.
+            <b>Exhibit A.</b> Dublin&apos;s buses at {live ? time(live.vehiclesAt) : "…"}. Select a red ring for a position over 3 minutes old. Blue dots show phones on buses or at stops.
           </p>
         </section>
 
@@ -140,7 +142,7 @@ export default function LivePage() {
               <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
               <p className="join-link">{joinLink}</p>
               <p className="join-count">
-                <b>{riders}</b> {live.riders.length === 1 ? "person" : "people"} using it now
+                <b>{riders}</b> {live.riders.length === 1 ? "phone" : "phones"} riding or waiting in the last 3 min
               </p>
             </div>
           )}
@@ -170,41 +172,38 @@ export default function LivePage() {
                   {noBus}
                   <MarkerCircle />
                 </span>{" "}
-                of {live?.shouldBeRunning ?? "…"} trips due on the boards have
-                no bus running them.
+                of {live.shouldBeRunning} due trips have no matching bus.
               </p>
               <p className="stamp">UNVERIFIED</p>
 
               <ol className="findings">
                 <li>
                   <span>
-                    <b>{frozen}</b> buses shown with a position over 3 minutes
-                    old.
+                    <b>{frozen}</b> {live.frozen.length === 1 ? "bus" : "buses"} last seen over 3 min ago.
                   </span>
                 </li>
                 <li>
                   <span>
-                    <b>{buses}</b> Dublin buses on the feed right now.
+                    <b>{buses}</b> Dublin {live.buses.length === 1 ? "bus" : "buses"} in the feed.
                   </span>
                 </li>
                 <li>
                   <span>
-                    <b>{riders}</b> {live.riders.length === 1 ? "person" : "people"} using the app right now.
+                    <b>{riders}</b> {live.riders.length === 1 ? "phone" : "phones"} riding or waiting in the last 3 min.
                   </span>
                 </li>
               </ol>
 
               <div className="log">
-                <p className="log-head">
-                  On the boards now, with no bus running them:
-                </p>
-                {live?.noBusExamples.slice(0, 2).map((trip, i) => (
-                  <p key={i} className="log-row">
-                    <span>{trip.start}</span>
-                    <span>{trip.route}</span>
-                    <span className="no-bus">NO BUS</span>
-                  </p>
-                ))}
+                <p className="log-head">Trips without a matching bus ({live.noBus})</p>
+                <div className="trip-scroll" tabIndex={0} role="region" aria-label="Trips without a matching bus">
+                  {live.noBusExamples.map((trip, i) => (
+                    <p key={trip.id + ":" + i} className="log-row">
+                      <span>{trip.start}</span><span>Route {trip.route}</span>
+                    </p>
+                  ))}
+                  {live.noBus === 0 && <p>Every due trip has a match.</p>}
+                </div>
               </div>
             </>
           )}
@@ -219,6 +218,7 @@ export default function LivePage() {
               </button>
             ))}
             <Link href="/replay">4 replay</Link>
+            <Link href="/demo">Try the demo</Link>
           </p>
         </div>
       </div>

@@ -1,0 +1,17 @@
+.practice { padding: 56px 16px 32px; }
+.practice .phone-folder { max-width: 960px; margin: auto; padding: clamp(16px, 3vw, 32px); }
+.case-options, .demo-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.case-options button { padding: 8px 14px; min-height: 48px; border: 1px solid var(--ink); border-radius: 4px; cursor: pointer; }
+.case-options button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.demo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+.demo-pair section { min-width: 0; padding: 20px; background: var(--paper); border-radius: 6px; line-height: 1.45; }
+.demo-pair h2 { font: 22px var(--font-case), sans-serif; margin-bottom: 12px; }
+.demo-pair section > p { margin-bottom: 12px; }
+.demo-pair .board { margin-bottom: 0; }
+.demo-pair .case-button { margin-top: 16px; }
+.demo-nav a, .demo-link { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
+.demo-nav { column-gap: 24px; }
+@media (max-width: 640px) {
+  .demo-pair { grid-template-columns: 1fr; }
+  .demo-pair section { padding: 16px; }
+}

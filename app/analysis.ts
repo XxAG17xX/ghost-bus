@@ -78,6 +78,14 @@ export function whereWasI(fixes: Fix[], seconds: number) {
   return bestGap <= FIX_WINDOW ? best : null;
 }
 
+export function phoneGapAtSend(fixes: Fix[], bus: { sentAt: number; lat: number; lon: number }) {
+  const phone = whereWasI(fixes, bus.sentAt);
+  return phone ? metres(phone.lat, phone.lon, bus.lat, bus.lon) : null;
+}
+
+export const MATCH_METRES = 60;
+export const LIVE_MATCHES = 2;
+
 // B. which bus am i on?
 // the bus that was within 60 m of me (at its own sentAt) the most times.
 // a bus going the other way can pass me once, but not copy after copy
@@ -87,10 +95,8 @@ export function whichBus(fixes: Fix[], copies: FeedCopy[], route: string) {
   for (const copy of copies) {
     for (const bus of copy.vehicles) {
       if (bus.route !== route) continue;
-      const me = whereWasI(fixes, bus.sentAt);
-      if (!me) continue;
-      const distance = metres(me.lat, me.lon, bus.lat, bus.lon);
-      if (distance < 60) {
+      const distance = phoneGapAtSend(fixes, bus);
+      if (distance !== null && distance < MATCH_METRES) {
         together[bus.id] = (together[bus.id] ?? 0) + 1;
         gaps[bus.id] = [...(gaps[bus.id] ?? []), distance];
       }

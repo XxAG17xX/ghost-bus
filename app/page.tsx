@@ -27,6 +27,7 @@ export default function Home() {
             <span className="cover-entry-what">Every Dublin bus right now, and the board trips with no bus behind them.</span>
           </Link>
         </nav>
+        <Link href="/demo" className="change-stop demo-link">Try the stop and rider demo</Link>
       </div>
     </main>
   );

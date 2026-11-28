@@ -8,7 +8,7 @@ import { metres } from "../analysis";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
-export type Frozen = { id: string; route: string; lat: number; lon: number; age: number };
+export type Frozen = { id: string; route: string; lat: number; lon: number; age: number; delay: number | null };
 export type Rider = { lat: number; lon: number; mode: string };
 
 // a hand drawn circle, like someone ringed the bus with a red marker
@@ -92,15 +92,26 @@ export default function CityMap({ buses, frozen, riders }: { buses: [number, num
     }
     const firstTime = rings.current.size === 0; // on the first load all rings appear at once, no drawing
     for (const bus of frozen) {
-      const old = rings.current.get(bus.id);
-      if (old) {
-        old.setLngLat([bus.lon, bus.lat]);
-        continue;
+      let marker = rings.current.get(bus.id);
+      if (!marker) {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.onkeypress = (event) => {
+          if (event.key === "Enter" || event.key === " ") event.preventDefault();
+        };
+        element.className = "ring-button";
+        element.innerHTML = RING;
+        if (!firstTime) element.firstElementChild!.classList.add("new");
+        marker = new maplibregl.Marker({ element }).setLngLat([bus.lon, bus.lat]).addTo(map);
+        marker.setPopup(new maplibregl.Popup({ offset: 16 }));
+        rings.current.set(bus.id, marker);
       }
-      const element = document.createElement("div");
-      element.innerHTML = RING;
-      if (!firstTime) element.firstElementChild!.classList.add("new"); // a newly frozen bus gets its ring drawn
-      rings.current.set(bus.id, new maplibregl.Marker({ element }).setLngLat([bus.lon, bus.lat]).addTo(map));
+      marker.setLngLat([bus.lon, bus.lat]);
+      const name = `Route ${bus.route || "unknown"} · bus ${bus.id}`;
+      marker.getElement().setAttribute("aria-label", name);
+      const delay = bus.delay == null ? "No trip delay reported." : bus.delay === 0 ? "First predicted stop: on time." :
+        `First predicted stop: ${Math.abs(bus.delay)} s ${bus.delay > 0 ? "late" : "early"}.`;
+      marker.getPopup()?.setText(`${name}\nPosition age at last check: ${Math.floor(bus.age / 60)} min ${bus.age % 60} s.\n${delay}`);
     }
 
     // exhibit tags on the three oldest positions
@@ -115,10 +126,17 @@ export default function CityMap({ buses, frozen, riders }: { buses: [number, num
     tags.current = oldest.map((bus) => {
       const element = document.createElement("div");
       element.className = "exhibit-tag";
-      element.innerHTML = `<i></i><span>${bus.route || "?"} · ${Math.round(bus.age / 60)} MIN OLD</span>`;
+      const label = document.createElement("button");
+      label.type = "button";
+      label.textContent = `${bus.route || "?"} · ${Math.round(bus.age / 60)} MIN OLD`;
+      label.onclick = (event) => {
+        event.stopPropagation();
+        rings.current.get(bus.id)?.togglePopup();
+      };
+      element.append(document.createElement("i"), label);
       return new maplibregl.Marker({ element, anchor: "left", offset: [14, 0] }).setLngLat([bus.lon, bus.lat]).addTo(map);
     });
   }, [buses, frozen, riders, ready]);
 
-  return <div ref={box} className="h-full w-full" role="img" aria-label="Map of Dublin: every bus on the NTA feed as a dot, buses with a position over 3 minutes old ringed in red" />;
+  return <div ref={box} className="h-full w-full" role="region" aria-label="Map of Dublin buses. Select a red ring for details." />;
 }
