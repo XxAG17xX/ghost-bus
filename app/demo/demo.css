@@ -9,6 +9,11 @@
 .demo-pair section > p { margin-bottom: 12px; }
 .demo-pair .board { margin-bottom: 0; }
 .demo-pair .case-button { margin-top: 16px; }
+.match-log { width: 100%; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.match-log caption { text-align: left; margin-bottom: 4px; }
+.match-log th, .match-log td { padding: 6px 0; text-align: left; border-bottom: 1px dashed #b9b09b; }
+.match-log th { padding-right: 12px; }
+.demo-pair .verdict-stamp { margin-top: 14px; }
 .demo-nav a, .demo-link { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .demo-nav { column-gap: 24px; }
 @media (max-width: 640px) {

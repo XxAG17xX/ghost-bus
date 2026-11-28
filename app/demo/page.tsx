@@ -35,12 +35,12 @@ export default function DemoPage() {
   const age = scenario === "Old position" ? 260 : riding ? (Date.parse(phone.time) / 1000 - newest.sentAt) : 25;
   const vehicle = missing ? null : { id: "412", age, away: riding ? Math.round(metres(newest.lat, lon, stopLat, lon)) : 480 };
   const result = judgeTrip({
-    passage: passed ? "The rider on bus 412 passed this stop at 14:03." : null,
+    passage: passed ? "The rider’s phone reached this stop at 14:03 on route 13, vehicle 412." : null,
     vehicle, atStop: true, noBusReason: "No vehicle in the saved positions ran this trip. The person checking was at the stop.",
   });
   let boardCheck = "No vehicle in the feed for this trip.";
-  if (vehicle) boardCheck = `Bus 412 was ${vehicle.away} m away. Position ${age} s old.`;
-  if (linked) boardCheck = passed ? "Someone on this bus already passed the stop." : `Someone on this bus is ${distance} m away.`;
+  if (vehicle) boardCheck = `The NTA last placed vehicle 412 ${vehicle.away} m from this stop, ${age} s ago.`;
+  if (linked) boardCheck = passed ? "The rider’s phone has reached this stop." : `The rider’s phone is now ${distance} m from this stop.`;
 
   function choose(next: Scenario) {
     setScenario(next);
@@ -58,12 +58,19 @@ export default function DemoPage() {
         </div>
         <div className="demo-pair">
           <section>
-            <h2>{riding ? "On the bus" : "In the feed"}</h2>
+            <h2>{riding ? "On the rider’s phone" : "In the feed"}</h2>
             {riding ? <>
-              <p>Recording route 13 · {phone.time.slice(11, 16)}</p>
-              <p>The latest NTA dot is {Math.round(metres(phone.lat, lon, newest.lat, lon))} m from the phone now. When the bus sent it at {new Date(newest.sentAt * 1000).toISOString().slice(11, 16)}, the gap was {Math.round(gaps.at(-1) ?? 0)} m.</p>
-              <strong>{linked ? "Matched bus 412" : "First match for bus 412"} · {matches} of {LIVE_MATCHES} positions</strong>
-              <p className="small-print">Two different reports within {MATCH_METRES} m of the phone at the time they were sent identify the bus.</p>
+              <p>Route 13 is the service. The NTA calls this particular bus vehicle 412.</p>
+              <p>At {phone.time.slice(11, 16)}, the rider is <b>{Math.round(metres(phone.lat, lon, newest.lat, lon))} m</b> ahead of vehicle 412’s last reported position.</p>
+              <table className="match-log">
+                <caption>Where was the rider when vehicle 412 sent each position?</caption>
+                <tbody>{gaps.map((gap, i) => <tr key={positions[i].sentAt}>
+                  <th scope="row">{new Date(positions[i].sentAt * 1000).toISOString().slice(11, 16)}</th>
+                  <td>{gap === null ? "No phone reading" : `Rider and vehicle ${Math.round(gap)} m apart`}</td>
+                </tr>)}</tbody>
+              </table>
+              <strong>{linked ? "Matched vehicle 412" : "Waiting for a second match"}</strong>
+              <p className="small-print">{linked ? `Both times, the rider was within ${MATCH_METRES} m of this vehicle. The stop board can now use the rider’s position.` : `One report puts the rider within ${MATCH_METRES} m of this vehicle. A passing bus could do that once.`}</p>
               <button className="case-button" onClick={() => { setStep((step + 1) % 3); setChecked(false); }}>
                 {["Receive next NTA position", "Ride past the stop", "Restart ride"][step]}
               </button>
@@ -81,8 +88,11 @@ export default function DemoPage() {
             <p className="stop-meta">Example stop · Board time 13:58 · Now {riding ? phone.time.slice(11,16) : "14:02"}</p>
             <p className="board board-line"><span>13</span><span className="to">City centre</span><span>Overdue</span></p>
             <div className="check" aria-live="polite">
-              {checked ? <><strong className={`verdict-stamp ${result.verdict}`}>{STAMPS[result.verdict]}</strong><p>{result.reason}</p></> :
-                <><p>{boardCheck}</p><button className="didnt-come" onClick={() => setChecked(true)}>Did it come?</button></>}
+              <p>{boardCheck}</p>
+              {checked ? <><strong className={`verdict-stamp ${result.verdict}`}>{STAMPS[result.verdict]}</strong><p>{result.verdict === "late" && riding
+                ? "The board time has passed and vehicle 412 is still on its way to this stop."
+                : result.reason}</p></> :
+                <button className="didnt-come" onClick={() => setChecked(true)}>{passed ? "See arrival evidence" : "Did it come?"}</button>}
             </div>
           </section>
         </div>
