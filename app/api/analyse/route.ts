@@ -73,7 +73,8 @@ export async function GET(request: NextRequest) {
   for (const copy of copies) {
     for (const bus of copy.vehicles) {
       for (const flag of busFlags(bus, copy.fetchedAt, routeFile)) {
-        flagged[bus.id] = [...(flagged[bus.id] ?? []), flag];
+        if (flagged[bus.id] === undefined) flagged[bus.id] = [];
+        flagged[bus.id].push(flag);
       }
     }
   }

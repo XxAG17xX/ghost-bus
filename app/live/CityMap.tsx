@@ -123,7 +123,11 @@ export default function CityMap({ buses, frozen, riders }: { buses: [number, num
     const oldest: Frozen[] = [];
     for (const bus of frozen.filter((f) => view.contains([f.lon, f.lat])).sort((a, b) => b.age - a.age)) {
       if (oldest.length === 3) break;
-      if (oldest.every((o) => metres(o.lat, o.lon, bus.lat, bus.lon) > 1500)) oldest.push(bus);
+      let tooClose = false;
+      for (const o of oldest) {
+        if (metres(o.lat, o.lon, bus.lat, bus.lon) <= 1500) tooClose = true;
+      }
+      if (!tooClose) oldest.push(bus);
     }
     tags.current = oldest.map((bus) => {
       const element = document.createElement("div");

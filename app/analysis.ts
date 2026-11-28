@@ -97,8 +97,12 @@ export function whichBus(fixes: Fix[], copies: FeedCopy[], route: string) {
       if (bus.route !== route) continue;
       const distance = phoneGapAtSend(fixes, bus);
       if (distance !== null && distance < MATCH_METRES) {
-        together[bus.id] = (together[bus.id] ?? 0) + 1;
-        gaps[bus.id] = [...(gaps[bus.id] ?? []), distance];
+        if (together[bus.id] === undefined) {
+          together[bus.id] = 0;
+          gaps[bus.id] = [];
+        }
+        together[bus.id] += 1;
+        gaps[bus.id].push(distance);
       }
     }
   }
@@ -139,7 +143,12 @@ export function lagOfMyBus(fixes: Fix[], copies: FeedCopy[], busId: string, line
 
 // copies my bus was missing from
 export function missingCopies(copies: FeedCopy[], busId: string) {
-  return copies.filter((copy) => !copy.vehicles.some((v) => v.id === busId)).length;
+  let missing = 0;
+  for (const copy of copies) {
+    const found = copy.vehicles.find((v) => v.id === busId);
+    if (!found) missing++;
+  }
+  return missing;
 }
 
 // D. flags for one bus: frozen (over 3 min old), off route (100 m+ from its line), no route (no line to check)

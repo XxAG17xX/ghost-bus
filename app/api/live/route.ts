@@ -45,14 +45,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const delays = new Map(trips.map((trip) => [trip.tripId, trip.firstDelay]));
+    // trip id -> its first delay, so each frozen bus can show how late its trip said it was
+    const delays: Record<string, number | null> = {};
+    for (const trip of trips) delays[trip.tripId] = trip.firstDelay;
     return Response.json({
       archive: archive,
       reports: reports,
       vehiclesAt: fetchedAt,
       tripsAt: tripsAt,
       buses: city.dublinBuses.map((v) => [v.lon, v.lat]), // just the dots
-      frozen: city.frozen.map((v) => ({ id: v.id, route: v.route, lat: v.lat, lon: v.lon, age: Math.round(fetchedAt / 1000 - v.sentAt), delay: delays.get(v.tripId) ?? null })),
+      frozen: city.frozen.map((v) => ({ id: v.id, route: v.route, lat: v.lat, lon: v.lon, age: Math.round(fetchedAt / 1000 - v.sentAt), delay: delays[v.tripId] ?? null })),
       shouldBeRunning: city.shouldBeRunning,
       noBus: city.noBus.length,
       // a few examples for the screen, the latest ones first
