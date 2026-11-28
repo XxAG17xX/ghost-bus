@@ -5,7 +5,22 @@ import { STAMPS } from "../verdict";
 import Link from "next/link";
 import "./stop.css";
 
-type Row = { saidNo: { count: number; stopName: string; at: number } | null; rider: { metres: number; age: number; passed: boolean } | null; direction: number | null; passed: boolean; tripId: string; startDate: string; route: string; to: string; due: number; vehicle: string | null; age: number | null; metres: number | null; flag: string };
+// one line of the board, as /api/board sends it
+type Row = {
+  tripId: string;
+  startDate: string;
+  route: string;
+  to: string; // the last stop, like the front of the bus
+  direction: number | null;
+  due: number; // board time in ms
+  vehicle: string | null; // the nta bus running this trip
+  age: number | null; // seconds since that bus sent its position
+  metres: number | null; // how far that bus is from this stop
+  passed: boolean; // the bus is already further along the route than this stop
+  flag: string; // "", "no bus", "frozen" or "cancelled"
+  rider: { metres: number; age: number; passed: boolean } | null; // someone using the app on this bus
+  saidNo: { count: number; stopName: string; at: number } | null; // earlier "no bus came" answers for this trip
+};
 type Board = { stop: { id: string; name: string; lat: number; lon: number }; tripsAt: number; rows: Row[] };
 type Verdict = { verdict: string; reason: string; witnesses: number };
 
@@ -201,7 +216,7 @@ export default function StopPage() {
                     {verdicts[row.tripId].witnesses > 1 && <p className="small-print">{verdicts[row.tripId].witnesses} people asked about this bus here.</p>}
                   </div>
                 ) : (
-                  <div className={`check ${row.rider ? "ok rider" : row.flag ? "bad" : row.vehicle ? "ok" : ""}`}>
+                  <div className={`check ${checkColour(row)}`}>
                     <p>{check(row)}</p>
                     {row.saidNo && (
                       <p className="said-no">
@@ -211,7 +226,7 @@ export default function StopPage() {
                     )}
                     {row.due < now - 2 * 60_000 && (
                       <button className="didnt-come" onClick={() => report(row)} disabled={reporting === row.tripId}>
-                        {reporting === row.tripId ? "Checking…" : row.passed || row.rider?.passed ? "See arrival evidence" : "Did it come?"}
+                        {buttonLabel(row, reporting)}
                       </button>
                     )}
                   </div>
@@ -239,6 +254,22 @@ function sessionId() {
   return id;
 }
 
+// the colour of the line under the board: green when a bus is coming, red when something is wrong
+function checkColour(row: Row) {
+  if (row.rider) return "ok rider";
+  if (row.flag) return "bad";
+  if (row.vehicle) return "ok";
+  return "";
+}
+
+// the button under an overdue line
+function buttonLabel(row: Row, reporting: string | null) {
+  if (reporting === row.tripId) return "Checking…";
+  if (row.passed) return "See arrival evidence";
+  if (row.rider && row.rider.passed) return "See arrival evidence";
+  return "Did it come?";
+}
+
 // what ghost bus types under a board line
 function check(row: Row) {
   if (row.rider?.passed) return "Someone on this bus: it already went past this stop.";
@@ -253,9 +284,13 @@ function check(row: Row) {
 }
 
 // like the real boards: "Due" under a minute, otherwise whole minutes
+// a real board drops a line once its time has passed. mine keeps it for 10 minutes so people can ask "did it come?",
+// so those lines say "Overdue" instead of pretending to still be due
 function minutes(due: number, now: number) {
   const left = Math.floor((due - now) / 60_000);
-  return left < 1 ? "Due" : `${left} min`;
+  if (due < now - 60_000) return "Overdue";
+  if (left < 1) return "Due";
+  return `${left} min`;
 }
 
 function away(m: number) {

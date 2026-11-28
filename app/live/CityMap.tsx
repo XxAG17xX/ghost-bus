@@ -109,8 +109,10 @@ export default function CityMap({ buses, frozen, riders }: { buses: [number, num
       marker.setLngLat([bus.lon, bus.lat]);
       const name = `Route ${bus.route || "unknown"} · bus ${bus.id}`;
       marker.getElement().setAttribute("aria-label", name);
-      const delay = bus.delay == null ? "No trip delay reported." : bus.delay === 0 ? "First predicted stop: on time." :
-        `First predicted stop: ${Math.abs(bus.delay)} s ${bus.delay > 0 ? "late" : "early"}.`;
+      let delay = "No trip delay reported.";
+      if (bus.delay === 0) delay = "First predicted stop: on time.";
+      if (bus.delay !== null && bus.delay > 0) delay = `First predicted stop: ${bus.delay} s late.`;
+      if (bus.delay !== null && bus.delay < 0) delay = `First predicted stop: ${-bus.delay} s early.`;
       marker.getPopup()?.setText(`${name}\nPosition age at last check: ${Math.floor(bus.age / 60)} min ${bus.age % 60} s.\n${delay}`);
     }
 

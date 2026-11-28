@@ -27,6 +27,7 @@ type Live = {
 
 // the right-hand sheet has three pages, switched with the tabs or the keys 1, 2, 3 during the demo
 type Scene = "findings" | "join" | "verdicts";
+const SHEET_NAMES: Record<Scene, string> = { findings: "Findings", join: "People", verdicts: "Verdicts" };
 
 const DEMO_STOP = "8220DB000404"; // nassau street, next to trinity, for the classroom
 
@@ -127,7 +128,7 @@ export default function LivePage() {
 
         <section className="sheet">
           <p className="sheet-head">
-            {scene === "join" ? "People" : scene === "verdicts" ? "Verdicts" : "Findings"} at {live ? time(live.tripsAt) : "…"}
+            {SHEET_NAMES[scene]} at {live ? time(live.tripsAt) : "…"}
           </p>
           {/* the first answer takes a few seconds, because my server asks the nta for every bus in ireland */}
           {!live && (
@@ -152,11 +153,11 @@ export default function LivePage() {
               {live.reports.length === 0 && live.archive.length > 0 && (
                 <p className="join-what">From the case archive: real checks from earlier days.</p>
               )}
-              {(live.reports.length > 0 ? live.reports : live.archive).map((r, i) => (
+              {shownChecks(live).map((r, i) => (
                 <div key={i} className="verdict-entry">
                   <p className={`verdict-stamp-live ${r.verdict}`}>{STAMPS[r.verdict]}</p>
                   <p className="verdict-what">
-                    <b>{r.route}</b> at {r.stopName} · {live.reports.length > 0 ? time(r.at) : new Date(r.at).toLocaleString("en-IE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    <b>{r.route}</b> at {r.stopName} · {live.reports.length > 0 ? time(r.at) : dayAndTime(r.at)}
                     {r.witnesses > 1 && ` · ${r.witnesses} people`}
                     {r.demo && " · demo stop"}
                   </p>
@@ -272,4 +273,15 @@ function Paperclip() {
       />
     </svg>
   );
+}
+
+// the checks from the last 2 hours, or the saved examples when there are none
+function shownChecks(live: Live) {
+  if (live.reports.length > 0) return live.reports;
+  return live.archive;
+}
+
+// like "26 Nov, 23:54", for the saved examples from earlier days
+function dayAndTime(ms: number) {
+  return new Date(ms).toLocaleString("en-IE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }

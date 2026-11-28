@@ -154,9 +154,14 @@ export async function newestTrips(db: Firestore) {
   if (latest.empty) return { fetchedAt: 0, trips: [] as Trip[] };
   const saved = latest.docs[0].data();
   const columns = saved.columns as string[];
-  const trips = (JSON.parse(saved.trips) as (string | number | null)[][]).map(
-    (row) => Object.fromEntries(columns.map((name, i) => [name, row[i]])) as Trip,
-  );
+  // each trip is saved as a plain list, so give each value its name back
+  const rows = JSON.parse(saved.trips) as (string | number | null)[][];
+  const trips: Trip[] = [];
+  for (const row of rows) {
+    const trip: Record<string, string | number | null> = {};
+    for (let i = 0; i < columns.length; i++) trip[columns[i]] = row[i];
+    trips.push(trip as unknown as Trip);
+  }
   return { fetchedAt: saved.fetchedAt.toMillis() as number, trips: trips };
 }
 

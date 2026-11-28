@@ -50,9 +50,13 @@ export async function GET(request: NextRequest) {
   const saidNo = new Map<string, { count: number; stopName: string; at: number }>();
   for (const d of recentNo.docs) {
     const r = d.data();
-      if (r.demo || r.verdict !== "ghost") continue;
+    if (r.demo || r.verdict !== "ghost") continue;
     const old = saidNo.get(r.tripId);
-    saidNo.set(r.tripId, { count: (old?.count ?? 0) + 1, stopName: r.stopName, at: Math.max(old?.at ?? 0, r.at) });
+    if (old) {
+      saidNo.set(r.tripId, { count: old.count + 1, stopName: r.stopName, at: Math.max(old.at, r.at) });
+    } else {
+      saidNo.set(r.tripId, { count: 1, stopName: r.stopName, at: r.at });
+    }
   }
 
   const rows = [];

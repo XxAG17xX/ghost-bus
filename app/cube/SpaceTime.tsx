@@ -15,8 +15,14 @@ export default function SpaceTime({ fixes, nta, start, end }: Props) {
   useEffect(() => {
     const el = box.current!;
     // turn lon/lat into flat metres around the middle of my ride, 1 unit = 100 m
-    const lat0 = fixes.reduce((s, f) => s + f[2], 0) / fixes.length;
-    const lon0 = fixes.reduce((s, f) => s + f[1], 0) / fixes.length;
+    let latSum = 0;
+    let lonSum = 0;
+    for (const f of fixes) {
+      latSum += f[2];
+      lonSum += f[1];
+    }
+    const lat0 = latSum / fixes.length;
+    const lon0 = lonSum / fixes.length;
     const flat = (lon: number, lat: number) => [((lon - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180)) / 100, (-(lat - lat0) * 111320) / 100];
     const xs = fixes.map((f) => flat(f[1], f[2])[0]);
     const zs = fixes.map((f) => flat(f[1], f[2])[1]);

@@ -53,7 +53,13 @@ export async function GET(request: NextRequest) {
   }
 
   // 5. its route line from the timetable files
-  const myBus = copies.flatMap((c) => c.vehicles).find((v) => v.id === mine.id)!;
+  // find my bus in any copy, it has the route id and direction i need
+  let myBus = copies[0].vehicles[0];
+  for (const copy of copies) {
+    for (const v of copy.vehicles) {
+      if (v.id === mine.id) myBus = v;
+    }
+  }
   // "/" -> "~" like prepare_gtfs.py, and old ids had spaces ("1 7A c a" -> "1_7A_c_a")
   const fileName = myBus.routeId.replaceAll("/", "~").replaceAll(" ", "_");
   const routeFile = (await (await fetch(`${request.nextUrl.origin}/gtfs/r/${encodeURIComponent(fileName)}.json`)).json()) as RouteFile;

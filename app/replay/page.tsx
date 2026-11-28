@@ -57,6 +57,19 @@ export default function ReplayPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // play and pause, and start again from the beginning once it has reached the end
+  function playOrPause() {
+    if (data && t >= data.end) setT(data.start);
+    setPlaying(!playing);
+  }
+
+  function playLabel() {
+    if (playing) return "Pause";
+    if (data && t >= data.end) return "Play again";
+    if (data && t > data.start) return "Play on";
+    return "Play";
+  }
+
   // where i was at time t, and the newest nta position my app had at time t
   const done = data ? data.fixes.filter((f) => f[0] <= t) : [];
   const me = done.length > 0 ? done[done.length - 1] : null;
@@ -118,7 +131,7 @@ export default function ReplayPage() {
                 <span>{clock(data.end).slice(0, 5)}</span>
               </div>
               <div className="log replay-controls">
-                <button onClick={() => { if (t >= data.end) setT(data.start); setPlaying(!playing); }}>{playing ? "Pause" : t >= data.end ? "Play again" : t > data.start ? "Play on" : "Play"}</button>
+                <button onClick={playOrPause}>{playLabel()}</button>
                 <button onClick={() => setSpeed(speed === 20 ? 60 : 20)}>{speed === 20 ? "Faster" : "Slower"}</button>
                 <button onClick={() => { setT(data.start); setPlaying(false); }}>Restart</button>
               </div>
