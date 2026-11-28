@@ -18,13 +18,14 @@ export default function ReplayMap({ trace, me, nta }: { trace: [number, number][
   useEffect(() => {
     const map = new maplibregl.Map({ container: box.current!, style: STYLE, center: [-6.26, 53.35], zoom: 15, interactive: false, attributionControl: { compact: true } });
     map.on("load", () => {
+      // paper colours first, before my own layers, or it paints my ink trace the colour of a road
+      paperColours(map);
       for (const id of ["trace", "trail", "nta", "me"]) map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addLayer({ id: "trace", type: "line", source: "trace", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1c1a17", "line-width": 5 } });
       map.addLayer({ id: "trail", type: "circle", source: "trail", paint: { "circle-radius": 6, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 2, "circle-stroke-color": "#1c1a17", "circle-stroke-opacity": 0.25 } });
       map.addLayer({ id: "me", type: "circle", source: "me", paint: { "circle-radius": 10, "circle-color": "#b3312a", "circle-stroke-width": 3, "circle-stroke-color": "#f4eedf" } });
       // the nta's claim goes on top, so it's never hidden under my dot
       map.addLayer({ id: "nta", type: "circle", source: "nta", paint: { "circle-radius": 16, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 4, "circle-stroke-color": "#1c1a17" } });
-      paperColours(map);
       setReady(true);
     });
     mapRef.current = map;
