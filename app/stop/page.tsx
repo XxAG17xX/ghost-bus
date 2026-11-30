@@ -224,7 +224,8 @@ export default function StopPage() {
                         one ({new Date(row.saidNo.at).toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit" })}).
                       </p>
                     )}
-                    {row.due < now - 2 * 60_000 && (
+                    {/* the button comes with the Overdue label, a minute after the board time */}
+                    {row.due < now - 60_000 && (
                       <button className="didnt-come" onClick={() => report(row)} disabled={reporting === row.tripId}>
                         {buttonLabel(row, reporting)}
                       </button>
