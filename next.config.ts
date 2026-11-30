@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false, // the little next.js badge sat on top of my stop button
+  agentRules: false, // next.js would otherwise write its own AGENTS.md into the folder the first time it runs
   turbopack: {
     rules: {
       "*.css": {
